@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Animal Matching & Catch the Bad Animal Game - Clean Version</title>
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+  
+ body {
+  margin: 0;
+  min-height: 100vh;  /* allow body to grow with content */
+  background: url("static/images/oceanBg.jpg") no-repeat center center / cover;
+  background-attachment: fixed;  /* ✅ keeps ocean image fixed */
+  font-family: Arial, sans-serif;
+  overflow-y: auto;   /* ✅ scroll content */
+  overflow-x: hidden; /* avoid sideways scroll */
+  position: relative;
+}
+
+body::after {
+  content: "";
+  position: fixed; /* ✅ overlay also stays fixed */
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 32, 63, 0.6),
+    rgba(0, 51, 102, 0.8)
+  );
+  z-index: 0; /* behind content */
+}
+
+#game-container {
+  position: relative;
+  z-index: 1; /* stays above overlay */
+  max-width: 500px;
+  margin: 40px auto; /* adds spacing so you can scroll */
+  padding: 40px;
+  background: #F8F8F8;
+  border-radius: 20px;
+  backdrop-filter: blur(8px);
+  text-align: center;
+}
+#game-container::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 5px;
+  border-radius: 20px 20px 0 0;
+}
+
+  h1 {
+    font-size: 32px;
+    color: #2c3e50;
+    margin-bottom: 25px;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+    background: linear-gradient(45deg, #667eea, #764ba2);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  #stimulus-img {
+    width: 220px;
+    height: 220px;
+    margin: 30px auto;
+    object-fit: contain;
+    border-radius: 20px;
+    box-shadow: 0 15px 35px rgba(0,0,0,0.3);
+    border: 4px solid transparent;
+    background: linear-gradient(white, white) padding-box,
+                linear-gradient(45deg, #667eea, #764ba2) border-box;
+  }
+
+  #instructions {
+    background: linear-gradient(135deg, #74b9ff, #0984e3);
+    color: white;
+    padding: 25px;
+    border-radius: 20px;
+    margin-bottom: 25px;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+    border: 2px solid rgba(255,255,255,0.2);
+  }
+
+  #instructions p {
+    margin-bottom: 12px;
+    font-size: 18px;
+    line-height: 1.5;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+  }
+
+  #instructions p:last-child {
+    margin-bottom: 0;
+  }
+
+  #level-indicator {
+    font-size: 24px;
+    font-weight: bold;
+    margin: 25px 0;
+    padding: 20px;
+    background: linear-gradient(135deg, #fd79a8, #e84393);
+    color: white;
+    border-radius: 20px;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+    border: 2px solid rgba(255,255,255,0.2);
+  }
+
+  button {
+    font-size: 20px;
+    font-weight: bold;
+    padding: 18px 35px;
+    margin: 12px 8px;
+    border-radius: 30px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+    position: relative;
+    overflow: hidden;
+  }
+
+  button::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+    transition: left 0.5s;
+  }
+
+  button:hover::before {
+    left: 100%;
+  }
+
+  #start-button {
+    background: linear-gradient(135deg, #00cec9, #00b894);
+    color: white;
+    font-size: 22px;
+    padding: 20px 40px;
+  }
+
+  #start-button:hover:not(:disabled) {
+    background: linear-gradient(135deg, #00b894, #00a085);
+    transform: translateY(-3px);
+    box-shadow: 0 12px 30px rgba(0,0,0,0.4);
+  }
+
+  #start-button:disabled {
+    background: #bdc3c7;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  #begin-level-button {
+    background: linear-gradient(135deg, #a29bfe, #6c5ce7);
+    color: white;
+    display: none;
+  }
+
+  #begin-level-button:hover {
+    background: linear-gradient(135deg, #6c5ce7, #5f3dc4);
+    transform: translateY(-3px);
+    box-shadow: 0 12px 30px rgba(0,0,0,0.4);
+  }
+
+  #continue-button {
+    background: linear-gradient(135deg, #fdcb6e, #e17055);
+    color: white;
+  }
+
+  #continue-button:hover {
+    background: linear-gradient(135deg, #e17055, #d63031);
+    transform: translateY(-3px);
+    box-shadow: 0 12px 30px rgba(0,0,0,0.4);
+  }
+
+  #results {
+    margin-top: 30px;
+    font-size: 18px;
+    background: linear-gradient(135deg, rgba(116, 185, 255, 0.1), rgba(52, 152, 219, 0.1));
+    padding: 25px;
+    border-radius: 20px;
+    border: 2px solid #74b9ff;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+  }
+
+  #results h2 {
+    color: #2c3e50;
+    margin-bottom: 18px;
+    font-size: 24px;
+  }
+
+  #results p {
+    margin-bottom: 10px;
+    color: #2c3e50;
+    font-size: 16px;
+  }
+
+  #feedback {
+    font-weight: bold;
+    font-size: 22px;
+    margin-top: 20px;
+    height: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 15px;
+    transition: all 0.3s ease;
+  }
+
+  #pause-screen {
+    margin-top: 25px;
+    font-size: 20px;
+    display: none;
+    background: linear-gradient(135deg, #a29bfe, #6c5ce7);
+    color: white;
+    padding: 30px;
+    border-radius: 20px;
+    box-shadow: 0 15px 35px rgba(0,0,0,0.3);
+    border: 2px solid rgba(255,255,255,0.2);
+  }
+
+  #pause-screen p {
+    margin-bottom: 25px;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+  }
+
+  .level-instructions {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(245, 245, 245, 0.95));
+    border: 3px solid #74b9ff;
+    border-radius: 20px;
+    padding: 20px;
+    margin: 20px 0;
+    font-size: 16px;
+    line-height: 1.6;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+  }
+
+  .level-instructions h3 {
+    color: #2c3e50;
+    margin-bottom: 15px;
+    font-size: 20px;
+    text-align: center;
+  }
+
+  .level-instructions ul {
+    text-align: left;
+    margin: 15px 0;
+    padding-left: 25px;
+  }
+
+  .level-instructions li {
+    margin-bottom: 8px;
+    color: #2c3e50;
+    font-size: 16px;
+  }
+
+  .highlight-good {
+    color: #00b894;
+    font-weight: bold;
+  }
+
+  .highlight-bad {
+    color: #e74c3c;
+    font-weight: bold;
+  }
+
+  .progress-bar {
+    width: 100%;
+    height: 10px;
+    background: rgba(0,0,0,0.1);
+    border-radius: 5px;
+    margin: 20px 0;
+    overflow: hidden;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #00b894, #00cec9, #74b9ff);
+    border-radius: 5px;
+    transition: width 0.3s ease;
+    width: 0%;
+    position: relative;
+  }
+
+  .progress-fill::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+    animation: shimmer 2s infinite;
+  }
+
+  @keyframes shimmer {
+    0% { left: -100%; }
+    100% { left: 100%; }
+  }
+
+  #download-pdf {
+  background: linear-gradient(135deg, #6a11cb, #2575fc);
+  color: white;
+  font-weight: 700;
+  font-size: 18px;
+  padding: 15px 45px;
+  border-radius: 40px;
+  box-shadow: 0 5px 15px rgba(101, 41, 255, 0.4);
+  border: none;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  margin-top: 20px;
+  user-select: none;
+}
+
+#download-pdf:hover {
+  background: linear-gradient(135deg, #2575fc, #6a11cb);
+  box-shadow: 0 8px 20px rgba(101, 41, 255, 0.7);
+  transform: scale(1.05);
+}
+
+  
+</style>
+</head>
+<body>
+<div class="ocean"></div>
+<div class="ocean"></div>
+<div id="game-container">
+  <h1>🐾 Animal Memory Game </h1>
+  
+  <div id="instructions">
+    <p><b>🎯 How to Play:</b></p>
+    <p>Press the <b>SPACEBAR</b> if the current animal is the same as the one <b>2 steps back</b>.</p>
+    <p>Press <b>SPACEBAR</b> for <span class="highlight-good">good animals 🐱🐶</span>, but <b>do NOT press</b> for the <span class="highlight-bad">bad animal 🦊</span>!</p>
+  </div>
+
+  <div class="level-instructions" id="level-info">
+    <h3>🎮 Game Levels:</h3>
+    <ul>
+      <li><b>Level 1:</b> Practice with 3 good animals only - no bad animals!</li>
+      <li><b>Level 2:</b> Watch out! Bad animals appear - don't press for them!</li>
+      <li><b>Level 3:</b> All 5 good animals to remember - stay focused!</li>
+    </ul>
+    <p style="margin-top: 15px; color: #666; text-align: center;"><em>Complete all 3 levels in about 4 minutes total!</em></p>
+  </div>
+
+  <div id="level-indicator">🚀 Ready to Start!</div>
+  
+  <div class="progress-bar">
+    <div class="progress-fill" id="progress-fill"></div>
+  </div>
+  
+  <img id="stimulus-img" src="static/images/bad.png" alt="Animal will appear here" />
+  
+  <div id="feedback"></div>
+  
+  <button id="start-button">🚀 Start Game</button>
+  <button id="begin-level-button">🎮 Begin Level</button>
+  
+  <div id="pause-screen">
+    <p><b>🎉 Great job! Take a short break!</b></p>
+    <p>Get ready for the next level...</p>
+    <button id="continue-button">Continue to Next Level</button>
+  </div>
+  
+  <div id="results"></div>
+  <div id="prediction-result" style="margin-top: 20px; font-size: 20px; font-weight: bold; color: #6c5ce7; text-align: center;"></div>
+  <button id="download-pdf" style="display:none;">Download PDF Report</button>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<script>
+  let latestPredictionText = "";
+  let responseAllowed = false;
+
+const levelAnimals = [
+  [ // Level 1 - Only 3 good animals, no bad ones
+    { name: 'Cat', imageUrl: 'static/images/cat.jpg' },
+    { name: 'Dog', imageUrl: 'static/images/dog.jpg' },
+    { name: 'Panda', imageUrl: 'static/images/panda.jpg' }
+  ],
+  [ // Level 2 - Same 3 good animals + bad animals introduced
+    { name: 'Cat', imageUrl: 'static/images/cat.jpg' },
+    { name: 'Dog', imageUrl: 'static/images/dog.jpg' },
+    { name: 'Panda', imageUrl: 'static/images/panda.jpg' },
+    { name: 'Cow', imageUrl: 'static/images/cow.png' }
+  ],
+  [ // Level 3 - All 5 good animals
+    { name: 'Cat', imageUrl: 'static/images/cat.jpg' },
+    { name: 'Dog', imageUrl: 'static/images/dog.jpg' },
+    { name: 'Panda', imageUrl: 'static/images/panda.jpg' },
+    { name: 'Cow', imageUrl: 'static/images/cow.png' },
+    { name: 'Elephant', imageUrl: 'static/images/eleph.jpg' }
+  ]
+];
+
+const badAnimal = { name: 'Bad', imageUrl: 'static/images/bad.png' };
+const nBackLevel = 2;
+const totalTrialsPerLevel = 30;
+const totalLevels = 3;
+
+let stimuli = [];
+let isBad = [];
+let currentIndex = 0;
+let responses = [];
+let trialStartTime = 0;
+let gameRunning = false;
+let currentLevelInProgress = 0;
+let totalTrialsCompleted = 0;
+let totalTrialsInGame = 0;
+let gameState = 'menu';
+
+let allLevelData = {
+  stimuli: [],
+  responses: [],
+  isBad: [],
+  levelBoundaries: []
+};
+
+const stimulusImg = document.getElementById('stimulus-img');
+const startButton = document.getElementById('start-button');
+const beginLevelButton = document.getElementById('begin-level-button');
+const resultsElem = document.getElementById('results');
+const feedbackElem = document.getElementById('feedback');
+const pauseScreen = document.getElementById('pause-screen');
+const continueButton = document.getElementById('continue-button');
+const levelIndicator = document.getElementById('level-indicator');
+const progressFill = document.getElementById('progress-fill');
+const levelInfo = document.getElementById('level-info');
+
+function updateProgress() {
+  const progress = (totalTrialsCompleted / totalTrialsInGame) * 100;
+  progressFill.style.width = progress + '%';
+}
+
+function updateLevelIndicator() {
+  if (gameState === 'menu') {
+    levelIndicator.innerHTML = "🚀 Ready to Start!";
+    levelInfo.style.display = 'block';
+  } else if (gameState === 'level-instruction') {
+    let levelDesc = '';
+    if (currentLevelInProgress === 1) {
+      levelDesc = '🟢 Only good animals - practice memory!';
+    } else if (currentLevelInProgress === 2) {
+      levelDesc = '🔴 Bad animals appear - watch out!';
+    } else if (currentLevelInProgress === 3) {
+      levelDesc = '🌟 More animals - stay focused!';
+    }
+    levelIndicator.innerHTML = `🎮 Level ${currentLevelInProgress} Instructions<br><small>${levelDesc}</small>`;
+    levelInfo.style.display = 'none';
+  } else if (gameState === 'playing') {
+    let levelDesc = '';
+    if (currentLevelInProgress === 1) {
+      levelDesc = '🟢 Only good animals - practice memory!';
+    } else if (currentLevelInProgress === 2) {
+      levelDesc = '🔴 Bad animals appear - watch out!';
+    } else if (currentLevelInProgress === 3) {
+      levelDesc = '🌟 More animals - stay focused!';
+    }
+    levelIndicator.innerHTML = `🎮 Level ${currentLevelInProgress} in Progress<br><small>${levelDesc}</small>`;
+    levelInfo.style.display = 'none';
+  } else if (gameState === 'pause') {
+    levelIndicator.innerHTML = `✅ Level ${currentLevelInProgress} Complete! Take a Break`;
+    levelInfo.style.display = 'none';
+  } else if (gameState === 'complete') {
+    levelIndicator.innerHTML = "🏆 All Levels Complete! Well done!";
+    levelInfo.style.display = 'block';
+  }
+}
+
+function showLevelInstructions(level) {
+  gameState = 'level-instruction';
+  let instructions = '';
+  
+  if (level === 1) {
+    instructions = `
+      <div class="level-instructions">
+        <h3>🟢 Level 1 Instructions</h3>
+        <p><b>Animals in this level:</b> Cat 🐱, Dog 🐶, Panda 🐼 (3 animals)</p>
+        <p><b>No bad animals</b> - just focus on the memory task!</p>
+        <p><b>Task:</b> Press SPACEBAR if the current animal matches the one from 2 steps back</p>
+        <p style="color: #00b894; font-weight: bold;">This is a practice level - get comfortable with the memory game!</p>
+      </div>
+    `;
+  } else if (level === 2) {
+    instructions = `
+      <div class="level-instructions">
+        <h3>🔴 Level 2 Instructions</h3>
+        <p><b>Good animals:</b> Cat 🐱, Dog 🐶, Panda 🐼, Cow 🐄 (4 animals)</p>
+        <p><b>Bad animal introduced:</b> 🦊 <span class="highlight-bad">Bad Animal</span></p>
+        <p><b>Task:</b> Press SPACEBAR for memory matches with good animals</p>
+        <p style="color: #e74c3c; font-weight: bold;">IMPORTANT: Do NOT press SPACEBAR when you see the bad animal! 🦊</p>
+      </div>
+    `;
+  } else if (level === 3) {
+    instructions = `
+      <div class="level-instructions">
+        <h3>🌟 Level 3 Instructions</h3>
+        <p><b>All good animals:</b> Cat 🐱, Dog 🐶, Panda 🐼, Cow 🐄, Elephant 🐘 (5 animals)</p>
+        <p><b>Bad animal still present:</b> 🦊 <span class="highlight-bad">Bad Animal</span></p>
+        <p><b>Task:</b> Remember 2-back matches with more animals to track</p>
+        <p style="color: #6c5ce7; font-weight: bold;">Final challenge - stay focused with all 5 animals!</p>
+      </div>
+    `;
+  }
+  
+  resultsElem.innerHTML = instructions;
+  startButton.style.display = 'none';
+  beginLevelButton.style.display = 'inline-block';
+  beginLevelButton.innerHTML = `🎮 Begin Level ${level}`;
+  updateLevelIndicator();
+}
+
+function showAnimal(animal) {
+  stimulusImg.src = animal.imageUrl;
+  stimulusImg.alt = animal.name;
+}
+
+function generateSequence(length, level) {
+  const animalsThisLevel = levelAnimals[level - 1] || [];
+  const currentStimuli = [];
+  const currentIsBad = [];
+  
+  for(let i = 0; i < length; i++) {
+    let badProb = 0;
+    let nBackProb = 0.22;
+    
+    if (level === 1) {
+      badProb = 0;
+      nBackProb = 0.22;
+    } else if (level === 2 || level === 3) {
+      badProb = 0.17;
+      nBackProb = 0.21;
+    }
+
+    if (level !== 1 && Math.random() < badProb) {
+      currentStimuli.push(badAnimal);
+      currentIsBad.push(true);
+    } else {
+      const availableAnimals = animalsThisLevel;
+      const good = availableAnimals[Math.floor(Math.random() * availableAnimals.length)];
+      currentStimuli.push(good);
+      currentIsBad.push(false);
+    }
+
+    if (i >= nBackLevel && Math.random() < nBackProb) {
+      currentStimuli[i] = currentStimuli[i - nBackLevel];
+      currentIsBad[i] = currentIsBad[i - nBackLevel];
+    }
+  }
+
+  const startIndex = allLevelData.stimuli.length;
+  
+  allLevelData.stimuli = allLevelData.stimuli.concat(currentStimuli);
+  allLevelData.isBad = allLevelData.isBad.concat(currentIsBad);
+  allLevelData.levelBoundaries.push({
+    level: level,
+    startIndex: startIndex,
+    endIndex: startIndex + currentStimuli.length - 1
+  });
+  
+  stimuli = currentStimuli;
+  isBad = currentIsBad;
+}
+
+function handleResponse() {
+  if (!gameRunning || !responseAllowed) return;
+  const resp = allLevelData.responses[allLevelData.responses.length - 1];
+  if (resp.responded) return;
+
+  resp.responded = true;
+  resp.reactionTime = performance.now() - trialStartTime;
+
+  const bad = isBad[currentIndex];
+  const nBackMatch = isNBackMatch(currentIndex);
+
+  // Expected to press only if not bad animal AND is n-back match
+  const expectedToPress = !bad && nBackMatch;
+  
+  // Participant pressed spacebar; correct only if expected
+  const isCorrect = expectedToPress;
+
+  showFeedback(isCorrect, true, nBackMatch);
+}
+
+
+
+function showTrial(index) {
+  if (index >= stimuli.length) {
+    endRun();
+    return;
+  }
+
+  currentIndex = index;
+  feedbackElem.innerHTML = '';
+  showAnimal(stimuli[index]);
+  trialStartTime = performance.now();
+
+  gameRunning = true;
+  responseAllowed = true;
+
+  allLevelData.responses.push({ responded: false, reactionTime: null, omissionError: false });
+
+  totalTrialsCompleted++;
+  updateProgress();
+
+  // Stimulus duration 1500ms
+  setTimeout(() => {
+  responseAllowed = false;
+  const resp = allLevelData.responses[allLevelData.responses.length - 1];
+  if (!resp.responded) {
+    resp.omissionError = !isBad[index]; // Only mark omission if trial is not bad animal
+    const nBackMatch = isNBackMatch(index);
+    const bad = isBad[index];
+
+    // Expected to NOT press if bad animal or no n-back match
+    const expectedToPress = !bad && nBackMatch;
+    const isCorrect = !expectedToPress; // no press is correct if no expected press
+
+    showFeedback(isCorrect, false, nBackMatch);
+  }
+}, 1500);
+}
+
+
+function showFeedback(isCorrect, pressed, nBackMatch) {
+  gameRunning = false;
+  responseAllowed = false;
+
+  // Correct if pressed & match OR not pressed & no match
+  if ((pressed && nBackMatch) || (!pressed && !nBackMatch)) {
+    feedbackElem.innerHTML = '✔️ Correct!';
+    feedbackElem.style.background = 'rgba(0, 184, 148, 0.2)';
+  } else {
+    feedbackElem.innerHTML = "❌ Oops! That's wrong!";
+    feedbackElem.style.background = 'rgba(231, 76, 60, 0.2)';
+  }
+
+  // Feedback duration 1000ms then ITI 500ms before next trial
+  setTimeout(() => {
+    feedbackElem.innerHTML = '';
+    feedbackElem.style.background = 'transparent';
+
+    setTimeout(() => {
+      showTrial(currentIndex + 1);
+    }, 500);
+  }, 1000);
+}
+
+
+function isNBackMatch(index) {
+  if (index < nBackLevel) return false;
+  if (stimuli[index].name === 'Bad' || stimuli[index - nBackLevel].name === 'Bad') return false;
+  return stimuli[index].name === stimuli[index - nBackLevel].name;
+}
+
+
+function calculateResults(stimuliArr, responsesArr, isBadArr) {
+  let nBackCorrectCount = 0;
+  let totalNBackTrials = 0;
+  let inhibitionCorrectCount = 0;
+  let omissionErrorCount = 0;
+  let reactedRTs = [];
+
+  const totalValidTrials = stimuliArr.filter((_, i) => !isBadArr[i]).length || 1; // avoid division by zero
+
+  for(let i = 0; i < stimuliArr.length; i++) {
+    const match = i >= nBackLevel ? stimuliArr[i].name === stimuliArr[i - nBackLevel].name : false;
+    const resp = responsesArr[i];
+    const bad = isBadArr[i];
+
+    if (!bad) {
+      totalNBackTrials++;
+      if (resp.responded === match) nBackCorrectCount++;
+    }
+
+    if (bad && !resp.responded) {
+      inhibitionCorrectCount++;
+    } else if (!bad && resp.responded) {
+      inhibitionCorrectCount++;
+    }
+
+    if (resp.omissionError) omissionErrorCount++;
+
+    if (resp.responded && resp.reactionTime !== null) {
+      reactedRTs.push(resp.reactionTime);
+    }
+  }
+
+  const workingMemoryPerformance = totalNBackTrials ? (nBackCorrectCount / totalNBackTrials) * 100 : 0;
+  const responseInhibitionPerformance = stimuliArr.length ? (inhibitionCorrectCount / stimuliArr.length) * 100 : 0;
+  const omissionErrors = (omissionErrorCount / totalValidTrials);
+  const avgRT = reactedRTs.length ? reactedRTs.reduce((a,b) => a + b, 0) / reactedRTs.length : 0;
+  const meanRT = avgRT;
+  const sdRT = reactedRTs.length > 1 ? Math.sqrt(reactedRTs.reduce((sum, rt) => sum + (rt - meanRT) ** 2, 0) / reactedRTs.length) : 0;
+
+
+  return {
+    workingMemoryPerformance,
+    responseInhibitionPerformance,
+    omissionErrors, 
+    avgRT,
+    sdRT
+  };
+}
+
+
+function endRun() {
+  gameRunning = false;
+
+  if (currentLevelInProgress < totalLevels) {
+    gameState = 'pause';
+    pauseScreen.style.display = 'block';
+    resultsElem.style.display = 'none';
+    beginLevelButton.style.display = 'none';
+    updateLevelIndicator();
+  } else {
+    gameState = 'complete';
+    const finalResults = calculateResults(allLevelData.stimuli, allLevelData.responses, allLevelData.isBad);
+
+    resultsElem.innerHTML = `
+      <h2>🏆 Game Complete! Final Results</h2>
+      <p><b>Working Memory Performance (n-back accuracy):</b> ${finalResults.workingMemoryPerformance.toFixed(1)}%</p>
+      <p><b>Response Inhibition Performance (Catch the bad animal):</b> ${finalResults.responseInhibitionPerformance.toFixed(1)}%</p>
+      <p><b>Omission Errors (missed good animals):</b> ${finalResults.omissionErrors.toFixed(1)}%</p>
+      <p><b>Average Reaction Time:</b> ${finalResults.avgRT.toFixed(0)} ms</p>
+      <p><b>Reaction Time Variability (SD):</b> ${finalResults.sdRT.toFixed(0)} ms</p>
+      <p style="margin-top: 20px; color: #00b894; font-weight: bold; font-size: 20px;">🎉 Excellent work completing all levels!</p>
+    `;
+
+    document.getElementById('download-pdf').style.display = 'inline-block';
+    window._latestResultsForPDF = finalResults;
+
+
+    // Pass exactly these property names expected by sendResultsToServer
+    sendResultsToServer({
+      workingMemoryPerformance: finalResults.workingMemoryPerformance,
+      responseInhibitionPerformance: finalResults.responseInhibitionPerformance,
+      omissionErrors: finalResults.omissionErrors,
+      avgRT: finalResults.avgRT,
+      sdRT: finalResults.sdRT,
+    });
+
+    startButton.style.display = 'inline-block';
+    startButton.innerHTML = '🔄 Play Again';
+    beginLevelButton.style.display = 'none';
+    updateLevelIndicator();
+  }
+}
+
+function startLevel(level) {
+  gameState = 'playing';
+  pauseScreen.style.display = 'none';
+  resultsElem.style.display = 'block';
+  currentIndex = 0;
+  gameRunning = true;
+  generateSequence(totalTrialsPerLevel, level);
+  showTrial(0);
+  updateLevelIndicator();
+  beginLevelButton.style.display = 'none';
+}
+
+startButton.addEventListener('click', () => {
+  if(gameState === 'menu' || gameState === 'complete'){
+    if(gameState === 'complete'){
+      currentLevelInProgress = 0;
+      totalTrialsCompleted = 0;
+      allLevelData = {stimuli: [], responses: [], isBad: [], levelBoundaries: []};
+      gameState = 'menu';
+      
+      // Clear previous results and prediction on Play Again
+      resultsElem.innerHTML = '';
+      const predDiv = document.getElementById('prediction-result');
+      if (predDiv) {
+        predDiv.textContent = '';
+        predDiv.style.color = '#6c5ce7'; // Reset color or style as needed
+      }
+
+      updateProgress();
+    }
+    currentLevelInProgress = 1;
+    totalTrialsInGame = totalTrialsPerLevel * totalLevels;
+    showLevelInstructions(1);
+    console.log('Started Level 1 instructions');
+  }
+});
+beginLevelButton.addEventListener('click', () => {
+  if(gameState === 'level-instruction'){
+    console.log(`Begin level ${currentLevelInProgress}`);
+    resultsElem.innerHTML = '';
+    startLevel(currentLevelInProgress);
+  }
+});
+
+continueButton.addEventListener('click', () => {
+  pauseScreen.style.display = 'none';
+  if(currentLevelInProgress < totalLevels){
+    currentLevelInProgress++;
+    showLevelInstructions(currentLevelInProgress);
+    updateLevelIndicator();
+  }
+});
+
+window.addEventListener('keydown', e => {
+  if(e.code === 'Space'){
+    e.preventDefault();
+    handleResponse();
+  }
+});
+
+function sendResultsToServer(results) {
+  const payload = {
+    working_memory_performance_combined_task: results.workingMemoryPerformance,
+    response_inhibition_performance_combined_task: results.responseInhibitionPerformance,
+    omission_errors_combined_task: results.omissionErrors,
+    reaction_time_combined_task: results.avgRT,
+    sd_of_reaction_time_combined_task: results.sdRT
+  };
+
+  return fetch("http://localhost:8000/submit_results", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  })
+  .then(res => res.json())
+  .then(() => {
+    // After save, get prediction
+    return fetch("http://localhost:8000/predict", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  })
+  .then(res => res.json())
+  .then(predictionData => {
+    // Send prediction to React parent window
+    window.parent.postMessage(
+      { type: "GAME_PREDICTION", data: predictionData },
+      "*"
+    );
+
+    // Update prediction message inside game UI
+    const predDiv = document.getElementById('prediction-result');
+    if (predDiv) {
+      if (predictionData.label === "ADHD") {
+      latestPredictionText = "⚠️ Likely to have ADHD";
+      predDiv.textContent = latestPredictionText;
+      predDiv.style.color = "#e74c3c";  // red color
+    } else {
+      latestPredictionText = "✅ No ADHD detected, you are in normal range";
+      predDiv.textContent = latestPredictionText;
+      predDiv.style.color = "#00b894";  // green color
+    }
+    }
+  })
+  .catch(err => {
+    console.error("Error in saving/prediction:", err);
+    throw err;
+  });
+}
+
+// Initialize values on load
+totalTrialsInGame = totalTrialsPerLevel * totalLevels;
+updateLevelIndicator();
+
+
+//report
+// When user clicks "Download PDF" button in iframe, replace previous modal logic with this:
+document.getElementById('download-pdf').addEventListener('click', function() {
+  // Request parent page to show the name input modal
+  window.parent.postMessage({ type: 'SHOW_NAME_PROMPT' }, '*');
+});
+
+// Listen for name submitted or cancel message from parent
+window.addEventListener('message', function(event) {
+  if (event.data.type === 'NAME_SUBMITTED') {
+    const userName = event.data.name;
+    generatePDF(userName); // Your existing PDF generation function
+  } else if (event.data.type === 'NAME_CANCELLED') {
+    console.log('User canceled name input.');
+  }
+});
+
+
+function generatePDF(personName) {
+  const r = window._latestResultsForPDF;
+  if (!r) {
+    alert("No results to export.");
+    return;
+  }
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(18);
+  doc.text("ADHD Prediction Report for combined tasks games", 15, 20);
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(13);
+  doc.text(`Name: ${personName}`, 15, 32);
+
+  let y = 45;
+  doc.text(`Working Memory Performance: ${r.workingMemoryPerformance.toFixed(1)}%`, 15, y); y += 10;
+  doc.text(`Response Inhibition Performance: ${r.responseInhibitionPerformance.toFixed(1)}%`, 15, y); y += 10;
+  doc.text(`Omission Errors: ${r.omissionErrors.toFixed(2)}`, 15, y); y += 10;
+  doc.text(`Average Reaction Time: ${r.avgRT.toFixed(0)} ms`, 15, y); y += 10;
+  doc.text(`SD of Reaction Time: ${r.sdRT.toFixed(0)} ms`, 15, y); y += 15;
+
+  if (latestPredictionText) {
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(14);
+    doc.text("Prediction:", 15, y);
+    y += 10;
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(13);
+    doc.text(latestPredictionText, 15, y);
+    y += 10;
+  }
+
+  doc.setFontSize(11);
+  doc.text("Thank you for participating!", 15, y);
+
+  doc.save(`${personName}_ADHD_Report.pdf`);
+}
+
+
+</script>
+</body>
+</html>
