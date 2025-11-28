@@ -1,7 +1,7 @@
 # ADHD_Prediction
 Web based games for predicting ADHD in children
 
-# ADHD Animal Memory Game (2-back + Go/No-Go)
+## ADHD Animal Memory Game (2-back + Go/No-Go)
 
 A web-based cognitive game combining a **2-back working memory task** with a **Go/No-Go (response inhibition) task** using animal images. The game collects behavioral metrics and sends them to a **FastAPI backend**, which uses a trained **ML model** to estimate ADHD likelihood. Users can download a PDF report with performance metrics and prediction results.
 
